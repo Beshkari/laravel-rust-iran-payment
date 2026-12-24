@@ -1,0 +1,76 @@
+[package]
+name = "laravel-rust-iran-payment"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+description = "Native Rust Iranian payment gateways with optional Laravel Rust checkout and reconciliation"
+repository = "https://github.com/Beshkari/laravel-rust-iran-payment"
+documentation = "https://docs.rs/laravel-rust-iran-payment/0.1.0"
+license = "MIT"
+readme = "README.md"
+keywords = ["payments", "gateway", "laravel", "iran", "rial"]
+categories = ["api-bindings", "web-programming"]
+publish = ["crates-io"]
+include = [
+    "/Cargo.toml",
+    "/Cargo.lock",
+    "/rust-toolchain.toml",
+    "/build.rs",
+    "/LICENSE",
+    "/README.md",
+    "/CHANGELOG.md",
+    "/CONTRIBUTING.md",
+    "/SECURITY.md",
+    "/src/**",
+    "/database/**",
+    "/examples/**",
+    "/tests/**",
+    "/scripts/**",
+]
+
+[package.metadata.docs.rs]
+all-features = true
+
+[features]
+laravel = ["zarinpal", "dep:laravel", "dep:sha2", "dep:tokio", "dep:futures-util"]
+postgres = ["laravel", "laravel/database-postgres"]
+default = ["zarinpal"]
+zarinpal = ["dep:reqwest", "dep:rustls", "dep:rustls-platform-verifier", "dep:serde", "dep:serde_json"]
+payping = ["dep:reqwest", "dep:rustls", "dep:rustls-platform-verifier", "dep:serde", "dep:serde_json"]
+sepal = ["dep:reqwest", "dep:rustls", "dep:rustls-platform-verifier", "dep:serde", "dep:serde_json"]
+idpay = []
+dorsa = ["dep:reqwest", "dep:rustls", "dep:rustls-platform-verifier", "dep:serde", "dep:serde_json", "serde_json/raw_value", "dep:time"]
+zibal = ["dep:reqwest", "dep:rustls", "dep:rustls-platform-verifier", "dep:serde", "dep:serde_json"]
+aghayepardakht = ["dep:reqwest", "dep:rustls", "dep:rustls-platform-verifier", "dep:serde", "dep:serde_json"]
+vandar = ["dep:reqwest", "dep:rustls", "dep:rustls-platform-verifier", "dep:serde", "dep:serde_json"]
+irandargah = ["dep:reqwest", "dep:rustls", "dep:rustls-platform-verifier", "dep:serde", "dep:serde_json", "dep:ring"]
+soap = ["dep:reqwest", "dep:rustls", "dep:rustls-platform-verifier", "dep:roxmltree"]
+
+[dependencies]
+tokio = { version = "1", features = ["time", "macros"], optional = true }
+futures-util = { version = "0.3", default-features = false, features = ["std"], optional = true }
+sha2 = { version = "0.11", optional = true }
+laravel = { package = "laravel-rust", version = "=0.3.0", default-features = false, features = ["database-sqlite"], optional = true }
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls-no-provider", "json"], optional = true }
+rustls = { version = "0.23", default-features = false, features = ["std", "ring", "tls12"], optional = true }
+rustls-platform-verifier = { version = "0.7", optional = true }
+serde = { version = "1", features = ["derive"], optional = true }
+serde_json = { version = "1", optional = true }
+ring = { version = "0.17", optional = true }
+time = { version = "0.3.55", optional = true }
+thiserror = "2"
+url = "2.5"
+roxmltree = { version = "0.21.3", optional = true }
+
+[dev-dependencies]
+laravel-database = { package = "laravel-rust-database", version = "=0.3.0", default-features = false }
+tempfile = "3"
+tokio = { version = "1", features = ["macros", "rt"] }
+
+[[example]]
+name = "zarinpal_config"
+required-features = ["zarinpal"]
+
+[[example]]
+name = "laravel_payments"
+required-features = ["laravel"]

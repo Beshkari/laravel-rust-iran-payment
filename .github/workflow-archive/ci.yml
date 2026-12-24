@@ -1,0 +1,73 @@
+name: CI
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.99.0 --profile minimal --component rustfmt,clippy
+      - run: cargo +1.99.0 fmt --all -- --check
+      - run: cargo +1.99.0 clippy --locked --all-targets --all-features -- -D warnings
+      - run: cargo +1.99.0 test --locked --no-default-features
+      - run: cargo +1.99.0 test --locked --no-default-features --features vandar
+      - run: cargo +1.99.0 test --locked --no-default-features --features irandargah
+      - run: cargo +1.99.0 doc --locked --all-features --no-deps
+        env:
+          RUSTDOCFLAGS: -D warnings
+      - run: cargo +1.99.0 run --locked --example mock_checkout
+      - run: cargo +1.99.0 run --locked --example zarinpal_config
+      - run: cargo +1.99.0 run --locked --features laravel --example laravel_payments -- list
+      - run: cargo +1.99.0 run --locked --features laravel --example laravel_payments -- payment:reconcile --help
+
+  database:
+    name: Lifecycle (${{ matrix.backend }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - backend: sqlite
+            features: laravel,vandar,irandargah
+          - backend: postgres
+            features: postgres,vandar,irandargah
+    services:
+      postgres:
+        image: ${{ matrix.backend == 'postgres' && 'postgres:17-alpine' || '' }}
+        env:
+          POSTGRES_DB: iran_payment_test
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres -d iran_payment_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.99.0 --profile minimal
+      - run: cargo +1.99.0 test --locked --no-default-features --features "$PAYMENT_FEATURES"
+        env:
+          PAYMENT_FEATURES: ${{ matrix.features }}
+          IRAN_PAYMENT_TEST_BACKEND: ${{ matrix.backend }}
+          IRAN_PAYMENT_TEST_POSTGRES_URL: ${{ matrix.backend == 'postgres' && format('postgresql://postgres@127.0.0.1:{0}/iran_payment_test?sslmode=disable', job.services.postgres.ports['5432']) || '' }}
+
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: cargo +stable install cargo-audit --version 0.23.0 --locked --root "${RUNNER_TEMP}/payment-audit"
+      - run: '"${RUNNER_TEMP}/payment-audit/bin/cargo-audit" audit'
